@@ -13,3 +13,5 @@
 - Care input rules live in a tested browser-safe helper; side-effect forms receive the triggering medication ID and forbidden-position text preserves whitespace in the existing array format to retain saved-plan compatibility.
 
 - Sign-in is demo-only: credentials live in src/lib/demo-login.ts (tested); swap for real auth later without changing callers.
+- Care communication, appointments and interventions share the existing patient store; pure workflow helpers keep state transitions testable without changing the demo persistence model.
+- Individual follow-up packages and positioning angles remain editable nurse-approved content; draft templates never activate clinical guidance automatically.

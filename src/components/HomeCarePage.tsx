@@ -8,6 +8,11 @@ import { classifyBP, classifyGlucose, glucoseContexts, vLevelMeta, type VResult 
 import { classifySymptoms, tierMeta } from "@/lib/symptoms-engine";
 import { CaregiverTurning, SideEffectForm } from "@/components/CarePanels";
 import { shouldShowSideEffectForm } from "@/lib/care-inputs";
+import { MessageComposer, ReviewerUpdates } from "@/components/CareCommunication";
+import { FollowUpPackage } from "@/components/FollowUpPackage";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useLang } from "@/lib/lang-store";
 import { CareNavigator } from "@/components/CareNavigator";
 
 export type HomeTab = "today" | "health" | "help";
@@ -38,7 +43,7 @@ export function HomeCarePage({ tab }: { tab: HomeTab }) {
   const readOnly = role === "nurse";
   return (
     <Shell>
-      <h1 className="font-display text-3xl text-ink">{readOnly ? "المتابعة المنزلية — بيانات المريض" : "مهامي اليومية"}</h1>
+      <h1 className="font-display text-3xl text-ink">{readOnly ? "المتابعة المنزلية — بيانات المُراجع" : "مهامي اليومية"}</h1>
       {readOnly && (
         <div className="card-surface mt-3 flex flex-wrap items-center gap-2 p-3">
           <span className="text-sm font-semibold">عرض بيانات:</span>
@@ -48,8 +53,9 @@ export function HomeCarePage({ tab }: { tab: HomeTab }) {
           {patient && <span className="text-xs text-muted-foreground">{patient.ward} · غرفة {patient.room}{patient.home?.updatedAt ? ` · آخر تحديث ${new Date(patient.home.updatedAt).toLocaleString("ar-SA")}` : ""}</span>}
         </div>
       )}
-      {tab === "today" && !readOnly && patient && <RecoveryWelcome name={patient.name} meds={patient.meds.length} turning={!!patient.turning?.approved} />}
-      {readOnly && <p className="mt-2 rounded-lg bg-secondary p-2 text-sm text-secondary-foreground">👁️ عرض للقراءة فقط — هذه البيانات أدخلها المريض بنفسه.</p>}
+      {!readOnly && patient && <RecoveryWelcome name={patient.name} meds={patient.meds.length} turning={!!patient.turning?.approved} />}
+      {readOnly && <p className="mt-2 rounded-lg bg-secondary p-2 text-sm text-secondary-foreground">👁️ عرض للقراءة فقط — هذه البيانات أدخلها المُراجع بنفسه.</p>}
+      {patient && <ReviewerUpdates patient={patient} readOnly={readOnly} />}
       <PatientTabs />
       {patient && <Body key={patient.id} patient={patient} readOnly={readOnly} tab={tab} />}
     </Shell>
@@ -66,7 +72,7 @@ function AdviceCard({ a }: { a: Advice }) {
         <a href="tel:997" className="btn mt-3 block w-full bg-card py-4 text-center text-lg font-bold text-destructive">📞 اتصل بالإسعاف 997</a>
       )}
       {a.tier === "EMERGENCY" && <p className="mt-1 text-xs">الضغط على الزر يفتح الاتصال من جهازك — لا يتم الاتصال تلقائيًا.</p>}
-      {a.tier !== "HOME" && <p className="mt-2 text-sm font-semibold">تم إرسال تنبيه للكادر التمريضي المسؤول.</p>}
+      {a.tier !== "HOME" && <p className="mt-2 text-sm font-semibold">تم إرسال تنبيه للكادر التمُراجعي المسؤول.</p>}
       <div className="mt-3 space-y-3">
         {a.items.map((i) => (
           <div key={i.name} className="rounded-xl bg-card p-3 text-sm text-foreground">
@@ -127,7 +133,7 @@ function Body({ patient, readOnly, tab }: { patient: ManagedPatient; readOnly: b
   const [vRes, setVRes] = useState<VResult[]>([]);
   const saveVitals = () => {
     const out: VResult[] = [];
-    const by = opts.CAREGIVER ? `المرافق ${cgId}` : "المريض";
+    const by = opts.CAREGIVER ? `المرافق ${cgId}` : "المُراجع";
     const at = new Date().toISOString();
     const g = Number(gVal), s1 = Number(sys), d1 = Number(dia);
     if (gVal && g > 0) { const r = classifyGlucose(gCtx, g); out.push(r); patientStore.addVital(patient.id, { id: newId(), at, kind: "glucose", context: gCtx, glucose: g, level: r.level, label: r.label, by }); }
@@ -212,15 +218,16 @@ function Body({ patient, readOnly, tab }: { patient: ManagedPatient; readOnly: b
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary p-2 text-sm text-secondary-foreground">
             رمز المرافق:
             <input value={cgId} onChange={(e) => setCgId(e.target.value)} className="w-28 rounded border bg-background p-1 text-foreground" />
-            <span className="text-xs">كل إدخال يُسجَّل باسم المرافق (entered_by: CAREGIVER) لمراجعة التمريض.</span>
+            <span className="text-xs">كل إدخال يُسجَّل باسم المرافق (entered_by: CAREGIVER) لمراجعة التمُراجع.</span>
           </div>
         )}
       </section>}
 
-      {tab === "help" && <><ContactCard /><CareNavigator patient={patient} readOnly={readOnly} /></>}
+      {tab === "help" && <><ContactCard patient={patient} /><CareNavigator patient={patient} readOnly={readOnly} /></>}
       {tab === "today" && <div className="mt-6 grid gap-4 md:grid-cols-2">
         <CaregiverTurning patient={patient} readOnly={readOnly} />
       </div>}
+      {tab === "health" && <FollowUpPackage patient={patient} />}
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {tab === "today" && <section className="card-surface p-5 md:col-span-2">
           <h2 className="mb-1 font-bold text-primary">💊 دليل العلاج وتتبع الجرعات<Say t={`دليل العلاج. أدويتك: ${meds.map((m) => `${m.n} في الأوقات ${m.times.join(" و ")}`).join("، ")}. اضغط أخذت الدواء بعد كل جرعة.`} /></h2>
@@ -316,7 +323,7 @@ function Body({ patient, readOnly, tab }: { patient: ManagedPatient; readOnly: b
               <p className="font-bold">{r.title} — {r.label}</p>
               <ul className="mt-1 list-inside list-disc text-sm">{r.advice.map((x) => <li key={x}>{x}</li>)}</ul>
               {r.level !== "normal" && patient.plan && <p className="mt-2 rounded-lg bg-card p-2 text-sm text-foreground">📌 يرجى اتباع تعليمات طبيبك: {patient.plan}</p>}
-              {r.level !== "normal" && <p className="mt-2 text-xs">تم إشعار الكادر التمريضي المسؤول وفق بروتوكول المنشأة.</p>}
+              {r.level !== "normal" && <p className="mt-2 text-xs">تم إشعار الكادر التمُراجعي المسؤول وفق بروتوكول المنشأة.</p>}
             </div>
           ))}
           {(patient.vitals?.length ?? 0) > 0 && (
@@ -478,29 +485,25 @@ function PatientTabs() {
 }
 
 export const ON_CALL_NURSE = { name: "سلمى القحطاني", phone: "937" }; // بيانات تجريبية — تُستبدل برقم المنشأة الفعلي
-export function ContactDialog({ onClose }: { onClose: () => void }) {
-  return (
-    <div role="dialog" aria-modal="true" aria-labelledby="contact-title" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md rounded-3xl bg-card p-6 text-center shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl">📞</span>
-        <h2 id="contact-title" className="mt-4 text-xl font-bold text-ink">التواصل المباشر مع فريق الرعاية</h2>
-        <p className="mt-2 text-sm text-muted-foreground">الممرضة المناوبة ({ON_CALL_NURSE.name}) متاحة للرد على استفساراتك وتطمينك حول حالتك.</p>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <a href={`tel:${ON_CALL_NURSE.phone}`} className="btn rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground">📞 اتصال صوتي مباشر</a>
-          <button type="button" onClick={onClose} className="btn rounded-full bg-muted py-3 text-sm font-semibold">إغلاق</button>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">للحالات الطارئة اتصل 997 مباشرة.</p>
-      </div>
-    </div>
-  );
+export function ContactDialog({ onClose, patient }: { onClose: () => void; patient: ManagedPatient }) {
+  const en = useLang() === "en";
+  const [message, setMessage] = useState(false);
+  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent dir={en ? "ltr" : "rtl"} className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto text-center">
+    <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl">📞</span>
+    <DialogTitle>{en ? "Direct contact with your care team" : "التواصل المباشر مع فريق الرعاية"}</DialogTitle>
+    <DialogDescription>{en ? "On-call nurse (Salma Al-Qahtani)" : `الممرضة المناوبة (${ON_CALL_NURSE.name})`}</DialogDescription>
+    <div className="grid gap-2"><Button asChild><a href={`tel:${ON_CALL_NURSE.phone}`}>{en ? "Direct voice call" : "اتصال صوتي مباشر"}</a></Button><Button variant="outline" onClick={() => setMessage(!message)}>💬 {en ? "Send a message to the nurse" : "إرسال رسالة للممرضة"}</Button></div>
+    {message && <MessageComposer patient={patient} />}
+    <Button variant="secondary" onClick={onClose}>{en ? "Close" : "إغلاق"}</Button>
+    <p className="text-xs text-muted-foreground">{en ? "For emergencies, call 997 directly. Contact number 937 is a demo service contact, not a hospital nurse line." : "للطوارئ اتصل 997 مباشرة. الرقم 937 للتواصل الخدمي التجريبي، وليس خط ممرضة المستشفى."}</p>
+  </DialogContent></Dialog>;
 }
-function ContactCard() {
+function ContactCard({ patient }: { patient: ManagedPatient }) {
   const [open, setOpen] = useState(false);
-  return (
-    <section className="card-surface mt-6 flex flex-wrap items-center justify-between gap-3 p-5">
-      <div><h2 className="font-bold text-primary">👩‍⚕️ الممرضة المناوبة</h2><p className="text-sm text-muted-foreground">{ON_CALL_NURSE.name} — متاحة للرد على استفساراتك</p></div>
-      <button type="button" onClick={() => setOpen(true)} className="btn rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground">📞 تواصل الآن</button>
-      {open && <ContactDialog onClose={() => setOpen(false)} />}
-    </section>
-  );
+  const en = useLang() === "en";
+  return <section className="mt-6 flex flex-wrap items-center justify-between gap-3 border-y py-5">
+    <div><h2 className="font-bold text-primary">{en ? "On-call nurse" : "الممرضة المناوبة"}</h2><p className="text-sm text-muted-foreground">{en ? "Salma Al-Qahtani" : ON_CALL_NURSE.name}</p></div>
+    <Button onClick={() => setOpen(true)}>💬 {en ? "Contact now" : "تواصل الآن"}</Button>
+    {open && <ContactDialog patient={patient} onClose={() => setOpen(false)} />}
+  </section>;
 }

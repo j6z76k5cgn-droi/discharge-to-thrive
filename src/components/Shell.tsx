@@ -2,7 +2,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { setRole, useRole } from "@/lib/role-store";
 import { setLang, useLang } from "@/lib/lang-store";
-import { setBigFont, useBigFont } from "@/lib/font-scale";
 import { WelcomeGate as RolePicker } from "@/components/WelcomeGate";
 import { startTranslation } from "@/lib/i18n";
 
@@ -23,8 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const nav = role === "patient" ? patientNav : nurseNav;
   const lang = useLang();
   const en = lang === "en";
-  const big = useBigFont();
-  useEffect(() => { document.documentElement.style.fontSize = big ? "118%" : ""; }, [big]);
+  useEffect(() => { document.documentElement.style.fontSize = ""; }, []);
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = en ? "ltr" : "rtl"; startTranslation(en); }, [lang, en]);
 
   return (
@@ -32,9 +30,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Link to={role === "patient" ? "/home-care" : "/"} className="font-display text-2xl text-ink">
-            مِداد <span className="text-sm text-muted-foreground">| MIDAD</span>
+            مِداد
           </Link>
-          <div className="flex items-center gap-2"><button onClick={() => setBigFont(!big)} aria-pressed={big} className="rounded-full border border-input px-3 py-1 text-xs font-semibold text-primary transition hover:bg-secondary">{big ? (en ? "A− Normal text" : "ع− حجم عادي") : (en ? "A+ Larger text" : "ع+ تكبير الخط")}</button>
+          <div className="flex items-center gap-2">
           <button onClick={() => setLang(en ? "ar" : "en")} className="rounded-full border border-input px-3 py-1 text-xs font-semibold text-primary transition hover:bg-secondary" aria-label="Language">{en ? "العربية" : "English"}</button></div>
           {role && (
             <nav className="flex flex-wrap items-center gap-1 text-sm">
@@ -44,7 +42,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   {en ? n.en : n.label}
                 </Link>
               ))}
-              <span className="mx-1 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">{role === "patient" ? (en ? "🧑 Patient" : "🧑 مريض") : (en ? "🩺 Nurse" : "🩺 ممرض")}</span>
+              <span className="mx-1 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">{role === "patient" ? (en ? "🧑 Reviewer" : "🧑 مُراجع") : (en ? "🩺 Nurse" : "🩺 ممرض")}</span>
               <button
                 onClick={() => { setRole(null); navigate({ to: "/" }); }}
                 className="rounded-lg border border-input px-3 py-1 text-xs text-muted-foreground transition hover:bg-secondary"

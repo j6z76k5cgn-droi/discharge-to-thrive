@@ -9,6 +9,7 @@ export interface PositionGuide {
   icon: string;
   steps: string[];
   safety: string[];
+  angle?: number;
 }
 
 /** مكتبة وضعيات افتراضية قابلة للتعديل الكامل من الممرض لكل مريض (مسودة للمراجعة الطبية). */
@@ -93,6 +94,15 @@ export function classifySideEffect(input: { symptom: string; severity: SeSeverit
 
 export const SE_TIER_UI: Record<SeTier, { label: string; cls: string; msg: string }> = {
   LOG: { label: "🟢 مسجّل للمتابعة", cls: "border-primary/40 bg-primary/5", msg: "تم تسجيل العرض، وسيطّلع عليه الممرض في المراجعة. لا توقف الدواء أو تغيّر الجرعة دون الرجوع للفريق الصحي." },
-  REVIEW: { label: "🟠 يحتاج مراجعة الفريق الصحي", cls: "border-amber-500/60 bg-amber-500/10", msg: "تم إرسال البلاغ للممرض لمراجعته والتواصل معك. لا توقف الدواء أو تغيّر الجرعة من نفسك." },
+  REVIEW: { label: "🟠 يحتاج مراجعة الفريق الصحي", cls: "border-warning bg-warning/10", msg: "تم إرسال البلاغ للممرض لمراجعته والتواصل معك. لا توقف الدواء أو تغيّر الجرعة من نفسك." },
   EMERGENCY: { label: "🚨 علامة خطر — اطلب الإسعاف الآن", cls: "border-destructive bg-destructive/10", msg: "اتصل بالإسعاف 997 أو توجّه لأقرب طوارئ فورًا، ولا تنتظر رد الممرض. تم إشعار الكادر التمريضي أيضًا." },
 };
+
+export interface FollowUpPackage { title: string; fields: string[]; instructions: string; approved?: { at: string; by: string }; }
+export function draftFollowUp(name: string): FollowUpPackage {
+  if (name.includes('فهد')) return { title: 'متابعة التروية والتورم', fields: ['الألم', 'التنميل', 'برودة الطرف', 'التورم', 'ملاحظات المميع'], instructions: '' };
+  if (name.includes('نورة')) return { title: 'متابعة التنفس والقياسات', fields: ['التنفس', 'البلغم', 'السكر', 'الضغط', 'الأكسجين'], instructions: '' };
+  if (name.includes('صالح')) return { title: 'متابعة الجرح والحرارة', fields: ['حالة الجرح', 'الحرارة', 'الغثيان', 'الاصفرار'], instructions: '' };
+  return { title: 'المتابعة الفردية', fields: [], instructions: '' };
+}
+export const approvedFollowUp = (p?: FollowUpPackage) => !!p?.approved && p.fields.length > 0;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TurningIllustration } from "@/components/TurningIllustration";
 import { Button } from "@/components/ui/button";
 import { forbiddenFromText } from "@/lib/care-inputs";
 import { newId, patientStore, usePatients, type ManagedPatient } from "@/lib/patient-store";
@@ -51,6 +52,7 @@ export function CaregiverTurning({ patient, readOnly }: { patient: ManagedPatien
         {plan!.positions.filter((p) => plan!.slots.some((s) => s.positionId === p.id)).map((p) => (
           <div key={p.id} className="mt-3 text-sm">
             <p className="font-bold">{p.icon} {p.name}</p>
+            <TurningIllustration position={p} />
             <ol className="list-inside list-decimal">{p.steps.map((x) => <li key={x}>{x}</li>)}</ol>
             {p.safety.map((x) => <p key={x} className="text-xs text-muted-foreground">⚠️ {x}</p>)}
           </div>
@@ -153,6 +155,14 @@ export function TurningPlanEditor({ patientId }: { patientId: string }) {
           </div>
         </div>
       ))}
+      <details className="mt-3 border-t pt-3"><summary className="cursor-pointer font-semibold">تحرير دليل الوضعيات والزوايا</summary>
+        {plan.positions.map(position => <div key={position.id} className="mt-3 space-y-2 border-b pb-3">
+          <label className="block text-sm">اسم الوضعية<input value={position.name} onChange={e => edit(x => ({ ...x, positions: x.positions.map(q => q.id === position.id ? { ...q, name: e.target.value } : q) }))} className={inp} /></label>
+          <label className="block text-sm">الزاوية المعتمدة (اختياري)<input type="number" min={0} max={90} value={position.angle ?? ""} onChange={e => edit(x => ({ ...x, positions: x.positions.map(q => { if(q.id !== position.id) return q; const {angle, ...rest} = q; return e.target.value ? { ...rest, angle: Number(e.target.value) } : rest; }) }))} className={inp} /></label>
+          <label className="block text-sm">خطوات التقليب (خطوة في كل سطر)<textarea rows={3} value={position.steps.join("\n")} onChange={e => edit(x => ({ ...x, positions: x.positions.map(q => q.id === position.id ? { ...q, steps: e.target.value.split("\n") } : q) }))} className={inp} /></label>
+          <label className="block text-sm">تعليمات السلامة<textarea rows={2} value={position.safety.join("\n")} onChange={e => edit(x => ({ ...x, positions: x.positions.map(q => q.id === position.id ? { ...q, safety: e.target.value.split("\n") } : q) }))} className={inp} /></label>
+        </div>)}
+      </details>
       <label className="mt-3 block text-sm"><span className="mb-1 block font-semibold">الوضعيات الممنوعة (نص حر)</span><textarea value={plan.forbidden.join("، ")} onChange={(e) => edit((x) => { x.forbidden = forbiddenFromText(e.target.value); return x; })} rows={2} className={inp} /></label>
       <label className="mt-2 block text-sm"><span className="mb-1 block font-semibold">تعليمات للمرافق (زوايا الإمالة، نصف الجلوس...)</span><textarea value={plan.notes} onChange={(e) => edit((x) => { x.notes = e.target.value; return x; })} rows={2} className={inp} /></label>
       <label className="mt-2 block text-sm"><span className="mb-1 block font-semibold">يُعتبر متأخرًا بعد (دقيقة)</span><input type="number" min={0} value={plan.graceMin} onChange={(e) => edit((x) => { x.graceMin = Number(e.target.value) || 0; return x; })} className="w-24 rounded-lg border bg-background p-2 text-sm" /></label>

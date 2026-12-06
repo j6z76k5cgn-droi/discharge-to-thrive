@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import type { Inquiry, Appointment, Intervention } from './care-workflow';
+import type { FollowUpPackage } from './care-engine';
 
 export interface MedPlan {
   id: string;
@@ -32,7 +34,13 @@ export interface ManagedPatient {
   sideEffects?: SideEffectReport[];
   seRedFlags?: string[]; // علامات خطر إضافية يحددها الممرض
   measures?: { glucose?: boolean; bp?: boolean; note?: string }; // قياسات يحددها الممرض
-  inquiries?: { id: string; at: string; q: string; matched: string[]; escalated?: boolean; answered?: boolean }[]; // أسئلة الأسرة للمرشد
+  inquiries?: Inquiry[];
+  appointments?: Appointment[];
+  interventions?: Intervention[];
+  followPackage?: FollowUpPackage;
+  packageEntries?: { id: string; at: string; values: Record<string, string>; by: string }[];
+  careStatus?: 'active' | 'referred' | 'closed';
+  careUntil?: string;
   services?: string[]; // خدمات بعد الخروج يحددها الممرض (للمرشد)
 }
 import type { TurningPlan, TurnDone, SideEffectReport } from "./care-engine";

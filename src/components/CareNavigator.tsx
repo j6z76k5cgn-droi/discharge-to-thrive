@@ -1,3 +1,5 @@
+import { inquiryPriority } from "@/lib/care-workflow";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { newId, patientStore, type ManagedPatient } from "@/lib/patient-store";
 import { matchServices, SERVICES } from "@/lib/services-guide";
@@ -20,7 +22,7 @@ export function CareNavigator({ patient, readOnly }: { patient: ManagedPatient; 
     if (!text.trim()) return;
     const m = matchServices(text);
     const escalated = m.length === 0 && replyFor(text).kind !== "faq";
-    patientStore.patch(patient.id, (p) => ({ ...p, inquiries: [...(p.inquiries ?? []), { id: newId(), at: new Date().toISOString(), q: text, matched: m.map((s) => s.id), escalated }] }));
+    patientStore.patch(patient.id, (p) => ({ ...p, inquiries: [...(p.inquiries ?? []), { id: newId(), at: new Date().toISOString(), q: text, matched: m.map((s) => s.id), escalated, priority: inquiryPriority(text) }] }));
   };
   return (
     <section className="card-surface mt-6 p-5">
@@ -29,13 +31,13 @@ export function CareNavigator({ patient, readOnly }: { patient: ManagedPatient; 
       {suggested.length > 0 && (
         <div className="mb-3 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">
           <b>{en ? "Your care plan includes:" : "خطة الممرض تتضمن:"}</b> {suggested.map((s) => `${s.icon} ${en ? s.titleEn : s.title}`).join(" · ")}
-          <div className="mt-2 flex flex-wrap gap-2">{suggested.map((s) => <button key={s.id} type="button" onClick={() => { setAsked(s.keywords[0]!); setQ(en ? s.titleEn : s.title); }} className="btn bg-background px-3 py-1 text-xs text-foreground">{en ? "Show steps" : "اعرض الخطوات"}: {en ? s.titleEn : s.title}</button>)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{suggested.map((s) => <Button key={s.id} type="button" onClick={() => { setAsked(s.keywords[0] ?? s.title); setQ(en ? s.titleEn : s.title); }} className="btn bg-background px-3 py-1 text-xs text-foreground">{en ? "Show steps" : "اعرض الخطوات"}: {en ? s.titleEn : s.title}</Button>)}</div>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">{(en ? QUICK_EN : QUICK).map((t) => <button key={t} type="button" onClick={() => ask(t)} className="btn bg-muted px-3 py-1.5 text-xs">{t}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{(en ? QUICK_EN : QUICK).map((t) => <Button key={t} type="button" onClick={() => ask(t)} className="btn bg-muted px-3 py-1.5 text-xs">{t}</Button>)}</div>
       <div className="mt-3 flex gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={en ? "Type your question…" : "اكتب سؤالك…"} className="flex-1 rounded-lg border bg-background p-2 text-sm" />
-        <button type="button" onClick={() => ask(q)} className="btn bg-primary px-4 text-sm text-primary-foreground">{en ? "Ask" : "اسأل"}</button>
+        <Button type="button" onClick={() => ask(q)} className="btn bg-primary px-4 text-sm text-primary-foreground">{en ? "Ask" : "اسأل"}</Button>
       </div>
       {asked != null && reply?.kind === "emergency" && (
         <div className="mt-3 rounded-lg bg-destructive p-3 text-sm text-destructive-foreground" role="alert">

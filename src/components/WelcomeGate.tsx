@@ -8,15 +8,6 @@ import { DEMO_PATIENT_ID, DEMO_STAFF, matchPatient, matchStaff } from "@/lib/dem
 
 type View = "home" | "patient" | "staff";
 
-function DemoNote({ en }: { en: boolean }) {
-  return (
-    <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-      <FlaskConical className="size-4" />
-      {en ? "Demo environment — sample data only, not connected to any hospital system." : "بيئة تجريبية — بيانات افتراضية فقط، غير مرتبطة بأي نظام مستشفى."}
-    </p>
-  );
-}
-
 export function WelcomeGate() {
   const en = useLang() === "en";
   const [view, setView] = useState<View>("home");
@@ -49,7 +40,7 @@ export function WelcomeGate() {
         <p className="mt-1 text-center text-sm text-muted-foreground">{en ? "Each space is designed for your daily needs" : "صُممت كل واجهة بعناية لتناسب احتياجاتك اليومية"}</p>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           {[
-            { k: "patient" as const, I: UserRound, tag: en ? "Easy & comfortable" : "سهل ومريح", t: en ? "I am a patient" : "أنا مريض", d: en ? "Follow your recovery plan, medication times, and log your daily symptoms easily." : "تابع خطة تعافيك، مواعيد أدويتك، وسجّل أعراضك اليومية بكل سهولة ووضوح.", cta: en ? "Enter my recovery journey" : "الدخول إلى رحلة تعافيّ", tone: "primary" },
+            { k: "patient" as const, I: UserRound, tag: en ? "Easy & comfortable" : "سهل ومريح", t: en ? "I am a reviewer" : "أنا مُراجع", d: en ? "Follow your recovery plan, medication times, and log your daily symptoms easily." : "تابع خطة تعافيك، مواعيد أدويتك، وسجّل أعراضك اليومية بكل سهولة ووضوح.", cta: en ? "Enter my recovery journey" : "الدخول إلى رحلة تعافيّ", tone: "primary" },
             { k: "staff" as const, I: Stethoscope, tag: en ? "Follow-up board" : "لوحة المتابعة", t: en ? "I am a nurse / clinician" : "أنا ممرض / كادر صحي", d: en ? "A full follow-up board for patient status, recovery indicators and alerts after discharge." : "لوحة متابعة شاملة لحالة المرضى، مؤشرات التعافي، والتنبيهات بعد الخروج.", cta: en ? "Enter the care board" : "الدخول إلى لوحة الرعاية", tone: "coral" },
           ].map((c) => (
             <button key={c.k} onClick={() => setView(c.k)} className="card-surface group flex flex-col p-6 text-start transition hover:-translate-y-1 md:p-8">
@@ -134,7 +125,7 @@ function PatientPortal({ en, back }: { en: boolean; back: () => void }) {
     navigate({ to: "/home-care" });
   };
   return (
-    <PortalFrame en={en} back={back} tone="primary" tag={en ? "Patient portal • easy sign-in" : "بوابة المريض • دخول ميسر"}>
+    <PortalFrame en={en} back={back} tone="primary" tag={en ? "Reviewer portal • easy sign-in" : "بوابة المُراجع • دخول ميسر"}>
       <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-primary"><HeartPulse className="size-8" /></span>
       <h1 className="mt-5 text-2xl font-bold text-ink md:text-3xl">{en ? "Welcome to your care space" : "أهلاً بك في مساحتك العلاجية"}</h1>
       <p className="mt-2 text-muted-foreground">{en ? "Enter your ID number or the medical file number sent to you by text message." : "أدخل رقم الهوية أو رقم الملف الطبي المرسل إليك عبر رسالة نصية"}</p>
@@ -151,10 +142,9 @@ function PatientPortal({ en, back }: { en: boolean; back: () => void }) {
           </button>
         )}
         <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-lg font-bold text-primary-foreground transition hover:opacity-90">
-          <CheckCircle2 className="size-5" />{en ? "Show my daily dashboard" : "عرض لوحة المريض اليومية"}
+          <CheckCircle2 className="size-5" />{en ? "Show my daily dashboard" : "عرض لوحة المُراجع اليومية"}
         </button>
       </form>
-      <DemoNote en={en} />
     </PortalFrame>
   );
 }
@@ -190,7 +180,6 @@ function StaffPortal({ en, back }: { en: boolean; back: () => void }) {
           {en ? "Go to nurse dashboard" : "الانتقال إلى لوحة تحكم الممرض"}<Arrow className="size-5" />
         </button>
       </form>
-      <DemoNote en={en} />
     </PortalFrame>
   );
 }

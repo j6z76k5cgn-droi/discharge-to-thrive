@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Shell } from "@/components/Shell";
 import { NurseAlerts } from "@/components/NurseAlerts";
-import { patientStore, usePatients } from "@/lib/patient-store";
+import { OnCallQuestions } from "@/components/CareCommunication";
 import { analyze, patients, statusMeta } from "@/lib/midad-data";
 
 export const Route = createFileRoute("/nurse/")({
@@ -71,22 +71,6 @@ function Nurse() {
         </div>
       )}
       <NurseAlerts />
-      <section className="card-surface mt-6 p-5">
-        <h2 className="mb-3 font-bold text-destructive">🚨 تنبيهات الالتزام الدوائي</h2>
-        <div className="grid gap-2 md:grid-cols-2">
-          {rows.flatMap(({ p }) => {
-            const l = p.logs[p.logs.length - 1]!;
-            if (l.medsTaken >= l.medsTotal) return [];
-            return [(
-              <Link key={p.id} to="/nurse/$patientId" params={{ patientId: p.id }}
-                className={`rounded-xl p-3 text-sm ${l.medsTotal - l.medsTaken > 1 ? "bg-destructive text-destructive-foreground" : "bg-warning text-warning-foreground"}`}>
-                <b>{p.name}</b> — فاتته {l.medsTotal - l.medsTaken} جرعة (اليوم {l.day})
-                <span className="block text-xs opacity-90">آخر تسجيل: {l.medTimes[l.medTimes.length - 1]} · السبب: {l.missedReason ?? "غير مسجل"}</span>
-              </Link>
-            )];
-          })}
-        </div>
-      </section>
       <div className="mt-6 space-y-3">
         {rows.map(({ p, a }) => (
           <Link key={p.id} to="/nurse/$patientId" params={{ patientId: p.id }}
@@ -106,26 +90,5 @@ function Nurse() {
       </div>
       <OnCallQuestions />
     </Shell>
-  );
-}
-
-
-function OnCallQuestions() {
-  const list = usePatients();
-  const qs = list.flatMap((p) => (p.inquiries ?? []).filter((q) => q.escalated && !q.answered).map((q) => ({ p, q })));
-  return (
-    <section className="card-surface mt-8 p-5">
-      <h2 className="mb-2 font-bold text-primary">📨 أسئلة محوّلة للممرض المناوب ({qs.length})</h2>
-      {qs.length === 0 ? <p className="text-sm text-muted-foreground">لا توجد أسئلة بانتظار الرد.</p> : (
-        <ul className="space-y-2">{qs.map(({ p, q }) => (
-          <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3 text-sm">
-            <span><b>{p.name}</b> · {new Date(q.at).toLocaleString("ar-SA")}<br />{q.q}</span>
-            <span className="flex gap-2">
-              {p.phone && <a href={`tel:${p.phone}`} className="btn bg-primary px-3 py-1 text-xs text-primary-foreground">📞 اتصال</a>}
-              <button type="button" onClick={() => patientStore.patch(p.id, (x) => ({ ...x, inquiries: (x.inquiries ?? []).map((y) => (y.id === q.id ? { ...y, answered: true } : y)) }))} className="btn bg-muted px-3 py-1 text-xs">✓ تم الرد</button>
-            </span>
-          </li>))}
-        </ul>)}
-    </section>
   );
 }

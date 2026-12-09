@@ -5,6 +5,9 @@ import { NurseAlerts, SymptomHistory } from "@/components/NurseAlerts";
 import { NurseCarePanel } from "@/components/CarePanels";
 import { analyze, patients, statusMeta } from "@/lib/midad-data";
 import { riskLevelMeta } from "@/lib/risk-engine";
+import { usePatients } from "@/lib/patient-store";
+import { AppointmentDialog } from "@/components/CareCommunication";
+import { NurseActions, RecoveryChart, DailyRecord, InterventionHistory } from "@/components/NurseRecord";
 
 export const Route = createFileRoute("/nurse/$patientId")({
   loader: ({ params }) => {
@@ -24,41 +27,11 @@ export const Route = createFileRoute("/nurse/$patientId")({
   component: PatientPage,
 });
 
-function RecoveryChart({ logs }: { logs: { pain: number; medsTaken: number; medsTotal: number; temp: number; symptoms: string[] }[] }) {
-  const w = 340, h = 170, pad = 22;
-  const x = (i: number) => pad + (i * (w - pad * 2)) / Math.max(logs.length - 1, 1);
-  const y = (pct: number) => h - pad - (pct / 100) * (h - pad * 2);
-  const series = [
-    { k: "pain", l: "الألم", cls: "stroke-destructive", v: logs.map((l) => l.pain * 10) },
-    { k: "adh", l: "الالتزام الدوائي", cls: "stroke-primary", v: logs.map((l) => Math.round((l.medsTaken / l.medsTotal) * 100)) },
-    { k: "temp", l: "الحرارة", cls: "stroke-warning", v: logs.map((l) => Math.max(0, Math.min(100, ((l.temp - 36) / 3) * 100))) },
-  ];
-  return (
-    <div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ direction: "ltr" }}>
-        {[0, 50, 100].map((g) => <line key={g} x1={pad} x2={w - pad} y1={y(g)} y2={y(g)} className="stroke-border" />)}
-        {series.map((s) => <path key={s.k} d={s.v.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ")} fill="none" strokeWidth={2.5} className={s.cls} />)}
-        {logs.map((l, i) => (
-          <g key={i}>
-            {l.symptoms.length > 0 && <circle cx={x(i)} cy={pad - 8} r={5} className="fill-destructive" />}
-            <text x={x(i)} y={h - 4} textAnchor="middle" fontSize={10} className="fill-muted-foreground">D{i + 1}</text>
-          </g>
-        ))}
-      </svg>
-      <div className="mt-2 flex flex-wrap gap-3 text-xs">
-        <span><span className="inline-block h-2 w-4 rounded bg-destructive" /> الألم (0–10)</span>
-        <span><span className="inline-block h-2 w-4 rounded bg-primary" /> الالتزام الدوائي %</span>
-        <span><span className="inline-block h-2 w-4 rounded bg-warning" /> الحرارة (36–39°م)</span>
-        <span>🔴 يوم ظهرت فيه أعراض</span>
-      </div>
-    </div>
-  );
-}
-
 function PatientPage() {
   const p = Route.useLoaderData();
   const a = analyze(p);
-  const [action, setAction] = useState("");
+  const managed = usePatients().find((x) => x.phone === p.phone || x.name === p.name);
+  const [book, setBook] = useState(false);
   return (
     <Shell>
       <Link to="/nurse" className="text-sm text-primary">→ العودة لقائمة المرضى</Link>
@@ -78,10 +51,9 @@ function PatientPage() {
           <p className="font-bold">🚨 تنبيه ذكي عاجل</p>
           <ul className="mt-2 list-inside list-disc text-sm">{a.alerts.filter((x) => x.level === "urgent").map((x) => <li key={x.text}>{x.text}</li>)}</ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a href={`tel:${p.phone}`} onClick={() => setAction("تم بدء الاتصال المباشر")} className="btn bg-card text-destructive">📞 اتصال مباشر</a>
-            <button onClick={() => setAction("تم إرسال طلب مراجعة المستشفى")} className="btn border border-destructive-foreground">🏥 طلب مراجعة المستشفى</button>
+            <a href={`tel:${p.phone}`} className="btn bg-card text-destructive">📞 اتصال مباشر</a>
+            <button type="button" onClick={() => setBook(true)} className="btn border border-destructive-foreground">🏥 طلب مراجعة المستشفى</button>
           </div>
-          {action && <p className="mt-2 text-sm">✓ {action}</p>}
         </div>
       )}
 
@@ -101,38 +73,14 @@ function PatientPage() {
           <p className="mt-3 rounded-lg bg-secondary p-3 text-sm font-semibold text-secondary-foreground">التوصية: {a.recommendation}</p>
         </section>
         <section className="card-surface p-5">
-          <h2 className="mb-2 font-bold text-primary">📈 منحنى تطور حالة المريض</h2>
           <RecoveryChart logs={p.logs} />
         </section>
       </div>
 
-      <h2 className="mt-8 mb-3 text-xl font-bold">السجل اليومي</h2>
-      <div className="space-y-3">
-        {[...p.logs].reverse().map((l) => {
-          const pct = Math.round((l.medsTaken / l.medsTotal) * 100);
-          return (
-            <div key={l.day} className="card-surface grid gap-4 p-5 md:grid-cols-[80px_1fr_1fr_1fr]">
-              <div className="font-display text-2xl text-primary">Day {l.day}</div>
-              <div>
-                <p className="text-xs text-muted-foreground">الأدوية</p>
-                <p className={`font-bold ${pct < 100 ? "text-destructive" : "text-success"}`}>{pct}% ({l.medsTaken}/{l.medsTotal})</p>
-                <p className="text-xs" dir="ltr">{l.medTimes.join(" · ")}</p>
-                {l.missedReason && <p className="text-xs text-destructive">السبب: {l.missedReason}</p>}
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">الألم والحرارة</p>
-                <p className="font-bold">{l.pain}/10 · {l.temp}°م</p>
-                <p className="text-xs">{l.painSite}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">الأعراض والملاحظات</p>
-                <p className="text-sm">{l.symptoms.length ? l.symptoms.join("، ") : "لا أعراض جديدة"}</p>
-                {l.notes && <p className="text-xs text-muted-foreground">{l.notes}</p>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {managed && <NurseActions patient={managed} />}
+      {managed && <DailyRecord patient={managed} clinical={p} />}
+      {managed && <InterventionHistory patient={managed} />}
+      {book && managed && <AppointmentDialog patient={managed} onClose={() => setBook(false)} />}
     </Shell>
   );
 }

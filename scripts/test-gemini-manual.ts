@@ -19,14 +19,7 @@ const KEY_NAME = "GEMINI_API_KEY";
 const ONE_ATTEMPT_TIMEOUT_MS = 15_000;
 
 // نصوص تركيبية بالكامل: لا اسم مريض، لا رقم ملف، لا قراءة حقيقية.
-const SYNTHETIC_PROMPT = [
-  "هذه بيانات تركيبية اختبارية تمامًا، لا تمثل أي مريض حقيقي.",
-  "مُراجع تجريبي: الألم 7/10 في اليوم الرابع بعد أن كان 4/10 في اليوم الأول.",
-  "الحرارة 38.4°م. الالتزام الدوائي 50% بسبب تفويت جرعتين.",
-  "أعراض مُبلَّغ عنها: جرح متورم، غثيان.",
-  "اكتب ملخصًا واقعيًا من سطرين يصف هذه التغيّرات فقط.",
-  "ممنوع: التشخيص، أو وصف دواء، أو تغيير جرعة، أو أي قرار سريري.",
-].join(" ");
+const SYNTHETIC_PROMPT = "Health check: respond with PONG.";
 
 function stop(label: string, code = 1): never {
   console.log(`GEMINI_TEST: ${label}`);
@@ -52,7 +45,7 @@ async function main() {
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: SYNTHETIC_PROMPT }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 120 },
+        generationConfig: { temperature: 0, maxOutputTokens: 10 },
       }),
       signal: AbortSignal.timeout(ONE_ATTEMPT_TIMEOUT_MS),
     });

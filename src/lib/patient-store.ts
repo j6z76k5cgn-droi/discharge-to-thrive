@@ -11,7 +11,17 @@ export interface MedPlan {
   missedAfterMin: number; // missed dose threshold
   knownEffects?: string; // أعراض جانبية معروفة (من معلومات الدواء المعتمدة) يدخلها الممرض
 }
+import type { CarePathway, CareAudit, Visit } from "./pathways";
+import type { ReadinessRecord } from "./readiness-records";
+import type { DialysisSession, TargetWeightRecord, RenalProtocol } from "./renal-engine";
 export interface ManagedPatient {
+  pathways?: CarePathway[];
+  careAudit?: CareAudit[];
+  visits?: Visit[];
+  assessments?: ReadinessRecord[];
+  dialysisSessions?: DialysisSession[];
+  targetWeights?: TargetWeightRecord[];
+  renalProtocols?: Record<string, RenalProtocol>;
   id: string;
   name: string;
   mrn: string;

@@ -8,6 +8,7 @@ import { riskLevelMeta } from "@/lib/risk-engine";
 import { usePatients } from "@/lib/patient-store";
 import { AppointmentDialog } from "@/components/CareCommunication";
 import { NurseActions, RecoveryChart, DailyRecord, InterventionHistory } from "@/components/NurseRecord";
+import { CareWorkspace } from "@/components/CareWorkspace";
 
 export const Route = createFileRoute("/nurse/$patientId")({
   loader: ({ params }) => {
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/nurse/$patientId")({
       { name: "description", content: "سجل المتابعة اليومي وتحليلات الذكاء الاصطناعي للمريض." },
       { property: "og:title", content: `${loaderData?.name ?? "مريض"} | مِداد` },
       { property: "og:description", content: "سجل يومي للأدوية والألم والأعراض." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   notFoundComponent: () => <Shell><p>المريض غير موجود.</p></Shell>,
@@ -45,6 +48,7 @@ function PatientPage() {
       <NurseAlerts name={p.name} />
       <SymptomHistory name={p.name} />
       <NurseCarePanel name={p.name} />
+      {managed && <CareWorkspace key={managed.id} patient={managed} />}
 
       {a.status === "urgent" && (
         <div className="mt-5 rounded-2xl bg-destructive p-5 text-destructive-foreground">

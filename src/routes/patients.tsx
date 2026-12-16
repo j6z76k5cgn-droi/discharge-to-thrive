@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Shell } from "@/components/Shell";
 import { TurningPlanEditor } from "@/components/CarePanels";
+import { CareWorkspace } from "@/components/CareWorkspace";
+import { useLang } from "@/lib/lang-store";
 import { SERVICES } from "@/lib/services-guide";
 import { emptyPatient, newId, patientStore, usePatients, type ManagedPatient, type MedPlan } from "@/lib/patient-store";
 
@@ -32,6 +34,9 @@ const inp = "w-full rounded-lg border bg-background p-2 text-sm";
 
 function Patients() {
   const list = usePatients();
+  const en = useLang() === "en";
+  const [careId, setCareId] = useState("");
+  const carePatient = list.find(p => p.id === careId) ?? list[0];
   const [edit, setEdit] = useState<ManagedPatient | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [med, setMed] = useState<MedPlan | null>(null);
@@ -186,6 +191,14 @@ function Patients() {
           </button>
         ))}
       </div>
+      {carePatient && <section className="mt-5">
+        <label className="block text-sm font-semibold">{en ? "Reviewer care record" : "ملف رعاية المراجع"}
+          <select className={`${inp} mt-2`} value={carePatient.id} onChange={e => setCareId(e.target.value)}>
+            {list.map(p => <option key={p.id} value={p.id}>{p.name} — {p.mrn}</option>)}
+          </select>
+        </label>
+        <CareWorkspace key={carePatient.id} patient={carePatient} />
+      </section>}
     </Shell>
   );
 }

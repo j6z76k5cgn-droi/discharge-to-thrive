@@ -32,7 +32,7 @@ function PathwayManager({patient,staff,authorized}:{patient:ManagedPatient;staff
  const save=()=>{
  if(!draft||!authorized)return;
  const old=patient.pathways?.find(x=>x.id===draft.id); const extended=old?.period.expectedEndDate&&draft.period.expectedEndDate&&draft.period.expectedEndDate>old.period.expectedEndDate;
- const next={...draft,period:{...draft.period,...(extended?{periodStatus:'extended' as const}:{})}};
+ const next={...draft,period:{...draft.period,...(extended&&['active','extended'].includes(draft.period.periodStatus)?{periodStatus:'extended' as const}:{})}};
  if(periodErrors(next.period).length||!reason.trim()){setError(t('تحقق من تواريخ البداية والنهاية وسبب التغيير. المسار المستمر لا يقبل نهاية متوقعة، والإغلاق يحتاج تاريخًا فعليًا.','Check dates and the change reason. Ongoing care has no planned end; closure requires an actual end date.'));return;}
  const audit={id:newId(),pathwayId:next.id,at:new Date().toISOString(),action:t('تحديث مسار الرعاية','Care pathway update'),reason,staff,before:JSON.stringify(old??null),after:JSON.stringify(next)};
  patientStore.patch(patient.id,p=>replacePathway(p,next,audit));setDraft(null);

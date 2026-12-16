@@ -15,3 +15,5 @@
 - Sign-in is demo-only: credentials live in src/lib/demo-login.ts (tested); swap for real auth later without changing callers.
 - Care communication, appointments and interventions share the existing patient store; pure workflow helpers keep state transitions testable without changing the demo persistence model.
 - Individual follow-up packages and positioning angles remain editable nurse-approved content; draft templates never activate clinical guidance automatically.
+- Care pathways use independent periods and append-only assessment records linked to visits in the existing demo store; this preserves legacy discharge answers without inferred records.
+- Readiness and renal monitoring use separate pure, tested helpers; this isolates new monitoring from the existing clinical risk, symptom, vital and turning engines.

@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLang } from "@/lib/lang-store";
 import { CareNavigator } from "@/components/CareNavigator";
+import { effectiveMeasures } from "@/lib/pathways";
+import { ReviewerCarePlans } from "@/components/ReviewerCarePlans";
 
 export type HomeTab = "today" | "health" | "help";
 
@@ -57,6 +59,7 @@ export function HomeCarePage({ tab }: { tab: HomeTab }) {
       {readOnly && <p className="mt-2 rounded-lg bg-secondary p-2 text-sm text-secondary-foreground">👁️ عرض للقراءة فقط — هذه البيانات أدخلها المُراجع بنفسه.</p>}
       {patient && <ReviewerUpdates patient={patient} readOnly={readOnly} />}
       <PatientTabs />
+      {patient && tab === "today" && <ReviewerCarePlans patient={patient} readOnly={readOnly} />}
       {patient && <Body key={patient.id} patient={patient} readOnly={readOnly} tab={tab} />}
     </Shell>
   );
@@ -102,8 +105,9 @@ function Body({ patient, readOnly, tab }: { patient: ManagedPatient; readOnly: b
   const [opts, setOpts] = useState<Record<Mode, boolean>>({ BIG_BUTTONS: false, VISUAL_SYMBOLS: false, CAREGIVER: false, READ: false });
   const [cgId, setCgId] = useState("CG-8821");
   const pk = (k: string) => `midad.opt.${k}.${patient.id}`;
-  const gOn = !!patient.measures?.glucose;
-  const bOn = !!patient.measures?.bp;
+  const measures = effectiveMeasures(patient);
+  const gOn = measures.glucose;
+  const bOn = measures.bp;
   const readAloud = opts.READ;
   useEffect(() => {
     const o = { BIG_BUTTONS: false, VISUAL_SYMBOLS: false, CAREGIVER: false, READ: false } as Record<Mode, boolean>;

@@ -6,6 +6,7 @@ export function readinessDomains(kind:PathwayKind) { return domains.map(d=>d.id=
 /** Same weighted average and N/A exclusion as legacy calc; specialized skills stay within the 15% domain. */
 export function calcReadiness(kind:PathwayKind,answers:Record<string,Ans>) {
  const ds=readinessDomains(kind); let sum=0,weight=0;
- for(const d of ds) { const valid=d.qs.map(q=>answers[q.id]).filter((a):a is Exclude<Ans,'N_A'>=>a==='YES'||a==='PARTIAL'||a==='NO'); if(!valid.length) continue; sum+=valid.reduce((t,a)=>t+(a==='YES'?100:a==='PARTIAL'?50:0),0)/valid.length*d.weight;weight+=d.weight; }
- return {...calc(answers),score:weight?Math.round(sum/weight):0,complete:ds.every(d=>d.qs.every(q=>!!answers[q.id]))};
+ const perDomain:Record<string,number|null>={};
+ for(const d of ds) { const valid=d.qs.map(q=>answers[q.id]).filter((a):a is Exclude<Ans,'N_A'>=>a==='YES'||a==='PARTIAL'||a==='NO'); if(!valid.length) {perDomain[d.id]=null;continue;} const average=valid.reduce((t,a)=>t+(a==='YES'?100:a==='PARTIAL'?50:0),0)/valid.length;perDomain[d.id]=Math.round(average);sum+=average*d.weight;weight+=d.weight; }
+ return {...calc(answers),perDomain,score:weight?Math.round(sum/weight):0,complete:ds.every(d=>d.qs.every(q=>!!answers[q.id]))};
 }

@@ -19,6 +19,7 @@ export interface ManagedPatient {
   careAudit?: CareAudit[];
   visits?: Visit[];
   assessments?: ReadinessRecord[];
+  pathwayWeights?: { id: string; pathwayId: string; at: string; kg: number; by: string }[];
   dialysisSessions?: DialysisSession[];
   targetWeights?: TargetWeightRecord[];
   renalProtocols?: Record<string, RenalProtocol>;

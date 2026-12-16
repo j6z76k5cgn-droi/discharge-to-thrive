@@ -1,0 +1,16 @@
+import { describe, it, expect } from 'vitest';
+import { emptyPatient } from './patient-store';
+import { approvedPathways, effectiveMeasures, emptyCarePlan, periodErrors, periodView, replacePathway, recordPathwayWeight, type CarePathway } from './pathways';
+const path = (id='a'):CarePathway => ({id,patientId:'p',kind:'diabetes',isEnabled:true,period:{id:`period-${id}`,startDate:'2026-01-01',isOngoing:true,periodStatus:'active',reviewLeadDays:3},plan:{...emptyCarePlan(),approved:true,measurements:{glucose:true,bp:false,weight:false}}});
+describe('independent care pathways',()=>{
+  it('ongoing care rejects a planned end',()=>expect(periodErrors({...path().period,expectedEndDate:'2026-02-01'})).toContain('ONGOING_END_CONFLICT'));
+  it('finite care requires an end',()=>expect(periodErrors({...path().period,isOngoing:false})).toContain('END_REQUIRED'));
+  it('closing care requires an actual end',()=>expect(periodErrors({...path().period,periodStatus:'completed'})).toContain('ACTUAL_END_REQUIRED'));
+  it('near-end review does not close care',()=>{const p={...path().period,isOngoing:false,expectedEndDate:'2026-02-01'};expect(periodView(p,'2026-02-03').underReview).toBe(true);expect(p.periodStatus).toBe('active');});
+  it('closing one pathway preserves the others and legacy answers',()=>{const a=path(),b=path('b'),p={...emptyPatient(),id:'p',discharge:{STAB_01:'YES'},pathways:[a,b]}; const next=replacePathway(p,{...a,period:{...a.period,periodStatus:'completed',actualEndDate:'2026-02-01'}},{id:'audit',pathwayId:a.id,at:'2026-02-01',action:'close',reason:'reviewed',staff:{staffId:'RN',name:'Nurse',identityVerified:false},before:'',after:''});expect(next.pathways?.find(x=>x.id==='b')).toEqual(b);expect(next.discharge).toEqual(p.discharge);expect(next.careAudit).toHaveLength(1);});
+  it('draft and disabled plans do not add monitoring',()=>{expect(effectiveMeasures({...emptyPatient(),pathways:[{...path(),plan:emptyCarePlan()}]}).glucose).toBe(false);expect(effectiveMeasures({...emptyPatient(),pathways:[{...path(),isEnabled:false}]}).glucose).toBe(false);});
+  it('approved monitoring combines with legacy settings',()=>expect(effectiveMeasures({...emptyPatient(),measures:{bp:true},pathways:[path()]})).toEqual({glucose:true,bp:true}));
+  it('future and scheduled care do not activate reviewer guidance',()=>{expect(approvedPathways({...emptyPatient(),pathways:[{...path(),period:{...path().period,startDate:'2099-01-01'}}]},'2026-01-02')).toEqual([]);expect(approvedPathways({...emptyPatient(),pathways:[{...path(),period:{...path().period,periodStatus:'scheduled'}}]},'2026-01-02')).toEqual([]);});
+  it('missing staff or change reason blocks replacement',()=>{const p={...emptyPatient(),id:'p'};expect(replacePathway(p,path(),{id:'a',pathwayId:'a',at:'',action:'',reason:'',staff:{staffId:'',name:'',identityVerified:false},before:'',after:''})).toBe(p);});
+  it('records weight only for an approved requested measurement',()=>{const a=path(),p={...emptyPatient(),pathways:[a]},r={id:'w',pathwayId:a.id,at:'2026-12-16T10:00:00Z',kg:70,by:'Reviewer'};expect(recordPathwayWeight(p,r)).toBe(p);const approved={...p,pathways:[{...a,plan:{...a.plan,measurements:{...a.plan.measurements,weight:true}}}]};expect(recordPathwayWeight(approved,r).pathwayWeights).toEqual([r]);expect(recordPathwayWeight(approved,{...r,kg:0})).toBe(approved);});
+});
